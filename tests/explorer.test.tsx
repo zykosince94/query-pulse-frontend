@@ -129,7 +129,7 @@ describe("workload explorer", () => {
     expect(screen.getByText(/3 operations/)).toBeInTheDocument();
   });
 
-  it("reopens a copied URL with the same filters and time range (QP-AC-16)", async () => {
+  it("reopens a copied URL with the same filters and time range", async () => {
     seedWorkload();
     const from = "2026-11-16T10:00:00.000Z";
     const to = "2026-11-16T10:15:00.000Z";

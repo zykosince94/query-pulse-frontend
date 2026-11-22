@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const ADMIN_USERNAME = process.env.E2E_ADMIN_USERNAME ?? "admin";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "admin-demo-password";
 
-test("admin signs in and out (QP-AC-02)", async ({ page }) => {
+test("admin signs in and out", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 

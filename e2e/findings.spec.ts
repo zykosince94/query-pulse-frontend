@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ensureDemoSource } from "./demo-source";
 
 /**
  * Findings against the backend's full Docker stack with the demo workload running:
@@ -20,31 +21,6 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "Workload", exact: true })).toBeVisible();
 }
 
-/** The demo source's id, registering it first if needed. */
-async function ensureDemoSource(page: Page): Promise<number> {
-  const sources = (await (await page.request.get("/api/sources")).json()) as {
-    id: number;
-    host: string;
-    database: string;
-  }[];
-  const existing = sources.find((s) => s.host === "demo-postgres" && s.database === "shop");
-  if (existing) return existing.id;
-  const created = await page.request.post("/api/sources", {
-    data: {
-      name: "Demo shop (PostgreSQL)",
-      engine: "postgres",
-      host: "demo-postgres",
-      port: 5432,
-      database: "shop",
-      username: "querypulse_monitor",
-      password: "monitor",
-      tls_mode: "disable",
-    },
-  });
-  expect(created.status()).toBe(201);
-  return ((await created.json()) as { id: number }).id;
-}
-
 /** The card for a finding title (the first, if two sources watch the same database). */
 function card(page: Page, title: string) {
   return page
@@ -64,7 +40,7 @@ async function waitForFinding(page: Page, title: string) {
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
-  const sourceId = await ensureDemoSource(page);
+  const sourceId = await ensureDemoSource(page, "postgres");
   await page.getByRole("link", { name: /Findings/ }).click();
   await expect(page.getByRole("heading", { name: "Findings", exact: true })).toBeVisible();
   // Only the demo source: other specs briefly add sources watching the same database.
@@ -77,8 +53,9 @@ test("findings → P1 evidence → the cited plan shows the sequential scan", as
   await waitForFinding(page, P1_TITLE);
   const p1 = card(page, P1_TITLE);
   await expect(p1.getByText("Plan evidence")).toBeVisible();
+  const suggested = p1.getByRole("region", { name: "Suggested next step" });
   await expect(
-    p1.getByText("CREATE INDEX CONCURRENTLY ON public.orders (customer_id);"),
+    suggested.getByText("CREATE INDEX CONCURRENTLY ON public.orders (customer_id);"),
   ).toBeVisible();
 
   await p1

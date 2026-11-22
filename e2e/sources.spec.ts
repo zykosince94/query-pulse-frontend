@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * QP-AC-05: the demo PostgreSQL and MongoDB sources can be added after a successful test
+ * The demo PostgreSQL and MongoDB sources can be added after a successful test
  * connection. Runs against the backend's full Docker stack (`make demo`), where the API reaches
  * the demo databases by their compose service names.
  */
@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
-test("add the demo PostgreSQL after a successful test (QP-AC-05)", async ({ page }) => {
+test("add the demo PostgreSQL after a successful test", async ({ page }) => {
   const name = `E2E PostgreSQL ${run}`;
   await page.getByRole("link", { name: "Data sources" }).click();
   await page.getByRole("link", { name: "Add source" }).first().click();
@@ -66,11 +66,11 @@ test("add the demo PostgreSQL after a successful test (QP-AC-05)", async ({ page
   await deleteSource(page);
 });
 
-test("add the demo MongoDB and see the profiler fix (QP-AC-05, QP-AC-06)", async ({ page }) => {
+test("add the demo MongoDB and see the profiler fix", async ({ page }) => {
   const name = `E2E MongoDB ${run}`;
   await page.goto("/sources/new");
   await page.getByLabel("Engine").selectOption("mongodb");
-  // The demo seed profiles `shop` (Phase 6); `inventory` isn't profiled, so it shows the gap.
+  // The demo seed profiles `shop`; `inventory` isn't profiled, so it shows the gap.
   await fill(page, { Name: name, Host: "mongo", Database: "inventory" });
 
   await page.getByRole("button", { name: "Test connection" }).click();
@@ -85,7 +85,7 @@ test("add the demo MongoDB and see the profiler fix (QP-AC-05, QP-AC-06)", async
   await deleteSource(page);
 });
 
-test("a wrong password fails clearly and nothing is saved (QP-AC-07)", async ({ page }) => {
+test("a wrong password fails clearly and nothing is saved", async ({ page }) => {
   await page.goto("/sources/new");
   await fill(page, {
     Name: `E2E bad password ${run}`,

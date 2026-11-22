@@ -2,7 +2,7 @@ import type { Schemas } from "@/api/client";
 
 /**
  * The explorer's filters and time range live in the URL, typed and validated here, so a
- * copied link reopens exactly the same view (QP-AC-16). Defaults are left out of the URL to
+ * copied link reopens exactly the same view. Defaults are left out of the URL to
  * keep links short; anything invalid falls back to its default instead of erroring.
  */
 

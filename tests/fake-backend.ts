@@ -46,9 +46,9 @@ export const backend = {
   /** Stored plans by id (what GET /api/plans/{id} returns). */
   storedPlans: new Map<number, Schemas["OperationPlan"]>(),
   findingUpdates: [] as { id: number; status: string }[],
-  /** MongoDB sources' latest serverStatus sample (Phase 6). */
+  /** MongoDB sources' latest serverStatus sample. */
   serverMetrics: new Map<number, Schemas["ServerMetrics"]>(),
-  /** AI (Phase 7): saved settings, answers per finding, how the next answer behaves. */
+  /** AI: saved settings, answers per finding, how the next answer behaves. */
   ai: defaultAI(),
   aiAnswers: new Map<
     number,
@@ -506,7 +506,7 @@ handlers.push(
   }),
 );
 
-// --- workload explorer (Phase 4) -------------------------------------------------------------
+// --- workload explorer -------------------------------------------------------------
 
 export function makeOperation(
   overrides: Partial<Schemas["OperationSummary"]> = {},
@@ -573,7 +573,7 @@ export function capturedPlan(operationId: number, root = SEQ_SCAN_PLAN): Schemas
   };
 }
 
-// --- MongoDB (Phase 6) ----------------------------------------------------------------------
+// --- MongoDB ----------------------------------------------------------------------
 
 export const M1_SHAPE = '{"find": "orders", "filter": {"customerId": "?"}}';
 
@@ -748,7 +748,7 @@ handlers.push(
   }),
 );
 
-// --- findings (Phase 5) -------------------------------------------------------------------------
+// --- findings -------------------------------------------------------------------------
 
 export function makeFinding(overrides: Partial<Schemas["FindingOut"]> = {}): Schemas["FindingOut"] {
   const now = new Date().toISOString();
@@ -891,7 +891,7 @@ handlers.push(
   }),
 );
 
-// --- AI and settings (Phase 7) ------------------------------------------------------------------
+// --- AI and settings ------------------------------------------------------------------
 
 export const BAD_KEY = "sk-bad";
 export const AI_BUNDLE: Schemas["EvidenceBundleOut"]["document"] = {

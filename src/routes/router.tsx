@@ -11,11 +11,13 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { currentUserQuery } from "@/features/auth/queries";
+import { validateDocsSearch } from "@/features/docs/sections";
 import { FindingsPage, validateFindingsSearch } from "@/features/findings/FindingsPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { AppShell } from "@/features/shell/AppShell";
@@ -84,6 +86,21 @@ function RouteError({ error, reset }: ErrorComponentProps) {
   );
 }
 
+// The guide is long and public; keep its Markdown renderer out of the app's main bundle.
+const DocumentationPage = lazy(() =>
+  import("@/features/docs/DocumentationPage").then((module) => ({
+    default: module.DocumentationPage,
+  })),
+);
+
+function DocumentationRoute() {
+  return (
+    <Suspense fallback={<LoadingOverlay label="Loading documentation…" fullscreen />}>
+      <DocumentationPage />
+    </Suspense>
+  );
+}
+
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Outlet,
   notFoundComponent: NotFound,
@@ -104,6 +121,17 @@ const loginRoute = createRoute({
     if (user) throw redirect({ href: safeRedirect(search.redirect) ?? "/" });
   },
   component: LoginPage,
+});
+
+/**
+ * Public documentation. It sits outside the protected app layout so it works before sign-in;
+ * the backend's Swagger UI stays at /docs, so the guide uses /documentation.
+ */
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/documentation",
+  validateSearch: validateDocsSearch,
+  component: DocumentationRoute,
 });
 
 /** Pathless layout: every child route requires a session and renders inside the shell. */
@@ -198,6 +226,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  docsRoute,
   appRoute.addChildren([
     workloadRoute,
     operationRoute,

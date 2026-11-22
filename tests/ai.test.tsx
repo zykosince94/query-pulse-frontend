@@ -32,7 +32,7 @@ function aiOn() {
 
 /** The panel's answers region: a finding that already has answers opens by itself, others by click. */
 async function openPanel(user: ReturnType<typeof renderApp>["user"]) {
-  const button = await screen.findByRole("button", { name: "AI assistant" });
+  const button = await screen.findByRole("button", { name: /AI assistant/ });
   try {
     return await screen.findByRole("region", { name: "AI assistant answers" }, { timeout: 300 });
   } catch {
@@ -41,7 +41,7 @@ async function openPanel(user: ReturnType<typeof renderApp>["user"]) {
   }
 }
 
-describe("Settings (Phase 7)", () => {
+describe("Settings", () => {
   it("shows AI off by default and the read-only collection settings", async () => {
     seed();
     renderApp("/settings");
@@ -109,7 +109,7 @@ describe("Settings (Phase 7)", () => {
 });
 
 describe("the AI panel on a finding", () => {
-  it("says AI is off, links to Settings, and makes no request (QP-AC-26)", async () => {
+  it("says AI is off, links to Settings, and makes no request", async () => {
     seed();
     const { user } = renderApp("/findings");
     const panel = await openPanel(user);
@@ -149,7 +149,7 @@ describe("the AI panel on a finding", () => {
     expect(screen.getByText("A draft for review. Query Pulse never runs it.")).toBeInTheDocument();
   });
 
-  it("shows a rejected answer as an error, not as advice (QP-AC-27)", async () => {
+  it("shows a rejected answer as an error, not as advice", async () => {
     seed();
     aiOn();
     backend.aiMode = "rejected";
@@ -202,7 +202,7 @@ describe("the AI panel on a finding", () => {
     expect(
       await within(panel).findByText("Every lookup by customer reads all 200,000 orders."),
     ).toBeInTheDocument();
-    const buttons = screen.getAllByRole("button", { name: "AI assistant" });
+    const buttons = screen.getAllByRole("button", { name: /AI assistant/ });
     // Finding 1 has an answer: open. Finding 2 has none: collapsed.
     expect(buttons[0]).toHaveAttribute("aria-expanded", "true");
     expect(buttons[1]).toHaveAttribute("aria-expanded", "false");
@@ -216,7 +216,7 @@ describe("the AI panel on a finding", () => {
     seed();
     aiOn();
     renderApp("/findings");
-    const [first] = await screen.findAllByRole("button", { name: "AI assistant" });
+    const [first] = await screen.findAllByRole("button", { name: /AI assistant/ });
     expect(first).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("region", { name: "AI assistant answers" })).not.toBeInTheDocument();
     expect(backend.aiRequests).toBe(0);
@@ -226,7 +226,7 @@ describe("the AI panel on a finding", () => {
     seed();
     renderApp("/findings");
     expect(await screen.findByText("Want it in plain words?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "AI assistant" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /AI assistant/ })).toHaveAttribute(
       "aria-expanded",
       "false",
     );

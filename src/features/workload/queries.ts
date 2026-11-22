@@ -32,7 +32,7 @@ export const collectorStatusQuery = queryOptions({
   refetchInterval: REFRESH_MS,
 });
 
-// --- workload explorer (Phase 4) -------------------------------------------------------------
+// --- workload explorer -------------------------------------------------------------
 
 export type OperationSummary = Schemas["OperationSummary"];
 export type OperationDetail = Schemas["OperationDetail"];

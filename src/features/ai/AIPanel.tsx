@@ -215,7 +215,7 @@ function PanelBody({ findingId }: { findingId: number }) {
           {canWrite ? (
             <>
               For live answers, turn AI on in{" "}
-              <Link to="/settings" className="text-primary hover:underline">
+              <Link to="/settings" className="text-primary underline underline-offset-2">
                 Settings
               </Link>
               .
@@ -231,7 +231,7 @@ function PanelBody({ findingId }: { findingId: number }) {
             {canWrite ? (
               <>
                 Turn it on in{" "}
-                <Link to="/settings" className="text-primary hover:underline">
+                <Link to="/settings" className="text-primary underline underline-offset-2">
                   Settings
                 </Link>
                 .
@@ -300,7 +300,6 @@ export function AIPanel({ findingId }: { findingId: number }) {
         <Button
           size="lg"
           variant={open ? "outline" : "default"}
-          aria-label="AI assistant"
           aria-expanded={open}
           onClick={() => setChosen(!open)}
           className={

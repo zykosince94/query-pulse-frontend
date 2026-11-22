@@ -47,7 +47,7 @@ function seed(profiler = true) {
     : [makeOperation({ id: 11 })];
 }
 
-describe("MongoDB in the explorer (QP-AC-25)", () => {
+describe("MongoDB in the explorer", () => {
   it("ranks both engines in one list, each with its engine badge", async () => {
     seed();
     renderApp("/");
@@ -65,7 +65,7 @@ describe("MongoDB in the explorer (QP-AC-25)", () => {
   });
 });
 
-describe("profiling off (QP-AC-24)", () => {
+describe("profiling off", () => {
   it("shows the capability gap and its fix instead of an empty list", async () => {
     seed(false);
     renderApp("/?source=2");

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
-import { Database, Gauge, LogOut, Settings, TriangleAlert } from "lucide-react";
+import { BookOpen, Database, Gauge, LogOut, Settings, TriangleAlert } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { Logo } from "@/components/Logo";
@@ -12,7 +12,7 @@ import { findingsQuery } from "@/features/findings/queries";
 import { SyncIndicator } from "./SyncIndicator";
 
 type NavItem = {
-  to: "/" | "/sources" | "/findings" | "/settings";
+  to: "/" | "/sources" | "/findings" | "/documentation" | "/settings";
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
 };
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { to: "/", label: "Workload", icon: Gauge },
   { to: "/sources", label: "Data sources", icon: Database },
   { to: "/findings", label: "Findings", icon: TriangleAlert },
+  { to: "/documentation", label: "Documentation", icon: BookOpen },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

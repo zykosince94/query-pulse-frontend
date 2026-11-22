@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Info, ScanSearch, ShieldCheck, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight, BookOpen, Info, ScanSearch, ShieldCheck, Sparkles } from "lucide-react";
 import { type ComponentType, type FormEvent, type SVGProps, useState } from "react";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { Logo } from "@/components/Logo";
@@ -196,6 +197,14 @@ export function LoginPage() {
               </>
             )}
           </form>
+
+          <Link
+            to="/documentation"
+            className="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <BookOpen aria-hidden className="size-4" />
+            Read the documentation
+          </Link>
 
           <DeveloperCredit className="lg:hidden" />
         </div>

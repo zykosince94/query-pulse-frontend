@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { ensureDemoSource } from "./demo-source";
 
 /**
- * Phase 7 against the backend's full Docker stack, with AI disabled (its default):
- * - QP-AC-26: the AI features say AI is off, and the server has made no provider request.
+ * Runs against the backend's full Docker stack, with AI disabled (its default):
+ * - The AI features say AI is off, and the server has made no provider request.
  *   (The rest of the suite also runs with AI off, which is the other half of the criterion.)
  * - The accessibility pass: every main screen, in light and dark, has no serious or critical
  *   axe violations.
@@ -21,24 +22,6 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "Workload", exact: true })).toBeVisible();
 }
 
-async function ensureDemoSource(page: Page) {
-  const sources = (await (await page.request.get("/api/sources")).json()) as { host: string }[];
-  if (sources.some((s) => s.host === "demo-postgres")) return;
-  const created = await page.request.post("/api/sources", {
-    data: {
-      name: "Demo shop (PostgreSQL)",
-      engine: "postgres",
-      host: "demo-postgres",
-      port: 5432,
-      database: "shop",
-      username: "querypulse_monitor",
-      password: "monitor",
-      tls_mode: "disable",
-    },
-  });
-  expect(created.status()).toBe(201);
-}
-
 /** A finding to open the AI panel on (the rules raise P1-P4 within a few minutes). */
 async function firstFinding(page: Page): Promise<number> {
   let id = 0;
@@ -52,16 +35,14 @@ async function firstFinding(page: Page): Promise<number> {
   return id;
 }
 
-test("with AI off, the AI features say so and no provider request is made (QP-AC-26)", async ({
-  page,
-}) => {
+test("with AI off, the AI features say so and no provider request is made", async ({ page }) => {
   test.setTimeout(COLLECTION_WAIT_MS + 60_000);
   await signIn(page);
   const settings = (await (await page.request.get("/api/ai/settings")).json()) as {
     enabled: boolean;
   };
-  test.skip(settings.enabled, "AI is turned on in this stack; QP-AC-26 needs it off");
-  await ensureDemoSource(page);
+  test.skip(settings.enabled, "AI is turned on in this stack; this test needs it off");
+  await ensureDemoSource(page, "postgres");
   await firstFinding(page);
 
   await page.goto("/settings");
@@ -69,7 +50,7 @@ test("with AI off, the AI features say so and no provider request is made (QP-AC
 
   await page.goto("/findings");
   // A finding that has answers (the demo's samples) opens by itself; otherwise open it.
-  const toggle = page.getByRole("button", { name: "AI assistant" }).first();
+  const toggle = page.getByRole("button", { name: /AI assistant/ }).first();
   const panel = page.getByRole("region", { name: "AI assistant answers" }).first();
   await toggle.waitFor();
   await expect(panel)
@@ -99,7 +80,7 @@ for (const scheme of ["light", "dark"] as const) {
     const context = await browser.newContext({ colorScheme: scheme });
     const page = await context.newPage();
     await signIn(page);
-    await ensureDemoSource(page);
+    await ensureDemoSource(page, "postgres");
     const findingId = await firstFinding(page);
     const finding = (await (await page.request.get(`/api/findings/${findingId}`)).json()) as {
       fingerprint_id: number | null;
@@ -130,6 +111,26 @@ for (const scheme of ["light", "dark"] as const) {
         `axe on ${path}`,
       ).toEqual([]);
     }
+    await context.close();
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`documentation has no serious accessibility violations (${scheme})`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: scheme });
+    const page = await context.newPage();
+    await page.goto("/documentation");
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    const serious = results.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
+    expect(
+      serious.map((v) => `${v.id} (${v.nodes.length}) ${v.help}`),
+      `axe on /documentation (${scheme})`,
+    ).toEqual([]);
     await context.close();
   });
 }

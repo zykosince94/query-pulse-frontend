@@ -31,20 +31,32 @@ export function useSyncStatus() {
 
   useEffect(() => {
     const cache = queryClient.getQueryCache();
-    return cache.subscribe((event) => {
-      if (event.type === "updated" && event.action.type === "success") setLastSuccess(Date.now());
-      // A query someone is looking at that ended in an error and isn't trying again right now.
-      setFailing(
-        cache
-          .getAll()
-          .some(
-            (q) =>
-              q.getObserversCount() > 0 &&
-              q.state.status === "error" &&
-              q.state.fetchStatus === "idle",
-          ),
-      );
+    let active = true;
+    const unsubscribe = cache.subscribe((event) => {
+      // Cache events can fire while another component is rendering (a new useQuery creates its
+      // query then), and React forbids updating this component from there. Defer the update.
+      queueMicrotask(() => {
+        if (!active) return;
+        if (event.type === "updated" && event.action.type === "success") {
+          setLastSuccess(Date.now());
+        }
+        // A query someone is looking at that ended in an error and isn't trying again right now.
+        setFailing(
+          cache
+            .getAll()
+            .some(
+              (q) =>
+                q.getObserversCount() > 0 &&
+                q.state.status === "error" &&
+                q.state.fetchStatus === "idle",
+            ),
+        );
+      });
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [queryClient]);
 
   useEffect(() => {

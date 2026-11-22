@@ -110,7 +110,7 @@ describe("sources list", () => {
   });
 });
 
-describe("adding a source (QP-AC-05)", () => {
+describe("adding a source", () => {
   it("tests the connection, shows the checklist, then saves", async () => {
     backend.session = ADMIN_USER;
     const { user, router } = renderApp("/sources/new");

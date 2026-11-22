@@ -15,7 +15,7 @@ export function profilerGaps(sources: Source[] | undefined, sourceId?: number) {
 
 /**
  * Says why a MongoDB source contributes nothing to the explorer, and how to fix it, instead
- * of letting its absence look like an idle database (QP-AC-24).
+ * of letting its absence look like an idle database.
  */
 export function ProfilerGaps({ sources, sourceId }: { sources?: Source[]; sourceId?: number }) {
   const gaps = profilerGaps(sources, sourceId);

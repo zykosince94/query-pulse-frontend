@@ -18,7 +18,7 @@ const cost = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
 });
 
-/** Scans that read a whole table are what Phase 5's rules look at first; make them stand out. */
+/** Scans that read a whole table are what the findings rules look at first; make them stand out. */
 function isFullScan(node: PlanNode): boolean {
   return node.node_type.includes("Seq Scan");
 }

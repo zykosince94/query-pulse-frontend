@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ensureDemoSource } from "./demo-source";
 
 /**
- * QP-AC-16 and QP-AC-17 against the backend's full Docker stack (`make demo`), with the demo
+ * Explorer journeys against the backend's full Docker stack (`make demo`), with the demo
  * workload running. The demo PostgreSQL is registered as a source if it isn't already, and
  * the tests wait for the collector to have observed P1 (cycles are 15 s in the demo).
  */
@@ -19,28 +20,6 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "Workload", exact: true })).toBeVisible();
 }
 
-/** Register the demo PostgreSQL (reached by its compose service name) unless it exists. */
-async function ensureDemoSource(page: Page) {
-  const sources = (await (await page.request.get("/api/sources")).json()) as {
-    host: string;
-    database: string;
-  }[];
-  if (sources.some((s) => s.host === "demo-postgres" && s.database === "shop")) return;
-  const created = await page.request.post("/api/sources", {
-    data: {
-      name: "Demo shop (PostgreSQL)",
-      engine: "postgres",
-      host: "demo-postgres",
-      port: 5432,
-      database: "shop",
-      username: "querypulse_monitor",
-      password: "monitor",
-      tls_mode: "disable",
-    },
-  });
-  expect(created.status()).toBe(201);
-}
-
 /** Wait until P1 is in the explorer (reloading as the collector catches up). */
 async function waitForP1(page: Page) {
   await expect(async () => {
@@ -51,13 +30,10 @@ async function waitForP1(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
-  await ensureDemoSource(page);
+  await ensureDemoSource(page, "postgres");
 });
 
-test("a copied explorer URL reopens the same filters and time range (QP-AC-16)", async ({
-  page,
-  browser,
-}) => {
+test("a copied explorer URL reopens the same filters and time range", async ({ page, browser }) => {
   test.setTimeout(COLLECTION_WAIT_MS + 60_000);
   await waitForP1(page);
 
@@ -93,7 +69,7 @@ test("a copied explorer URL reopens the same filters and time range (QP-AC-16)",
   await context.close();
 });
 
-test("journey: home → P1 → plan viewer shows the sequential scan (QP-AC-17)", async ({ page }) => {
+test("journey: home → P1 → plan viewer shows the sequential scan", async ({ page }) => {
   test.setTimeout(COLLECTION_WAIT_MS + 60_000);
   await waitForP1(page);
 
