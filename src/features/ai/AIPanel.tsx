@@ -22,6 +22,7 @@ type Claim = NonNullable<AIAnswer["summary"]>;
 /** Answers the demo stores in advance (backend: query_pulse/demo/ai_samples.py). */
 export const SAMPLE_PROVIDER = "sample";
 const isSample = (answer: AIAnswer | null | undefined) => answer?.provider === SAMPLE_PROVIDER;
+const REFRESH_MS = 30_000;
 
 function Citations({ claim }: { claim: Claim }) {
   if (!claim.cited) {
@@ -129,7 +130,11 @@ function Answer({ answer, title }: { answer: AIAnswer; title: string }) {
 
 function SentEvidence({ findingId }: { findingId: number }) {
   const [open, setOpen] = useState(false);
-  const bundle = useQuery({ ...evidenceBundleQuery(findingId), enabled: open });
+  const bundle = useQuery({
+    ...evidenceBundleQuery(findingId),
+    enabled: open,
+    refetchInterval: open ? REFRESH_MS : false,
+  });
   return (
     <div className="flex flex-col gap-2 text-xs">
       <Button
@@ -172,7 +177,10 @@ function SentEvidence({ findingId }: { findingId: number }) {
 }
 
 function PanelBody({ findingId }: { findingId: number }) {
-  const state = useQuery(findingAIQuery(findingId));
+  const state = useQuery({
+    ...findingAIQuery(findingId),
+    refetchInterval: REFRESH_MS,
+  });
   const canWrite = useCanWrite();
   const ask = useAskAI(findingId);
   const [rejected, setRejected] = useState<AIAnswer | null>(null);
@@ -276,9 +284,9 @@ function PanelBody({ findingId }: { findingId: number }) {
  * request costs money.
  */
 export function AIPanel({ findingId }: { findingId: number }) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
   const given = useQuery(findingAIQuery(findingId));
   const hasAnswer = Boolean(given.data?.explain || given.data?.draft);
-  const [chosen, setChosen] = useState<boolean | null>(null);
   const open = chosen ?? hasAnswer;
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-primary/30 bg-secondary/50 p-5">

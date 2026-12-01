@@ -92,9 +92,11 @@ function AICard() {
   }
   const data = settings.data;
   const providerChanged = data.key_set && data.provider !== null && provider !== data.provider;
+  const pending = save.isPending || removeKey.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
     setSaved(false);
     save.mutate(
       { provider, model: model.trim(), enabled, ...(apiKey ? { api_key: apiKey } : {}) },
@@ -192,14 +194,14 @@ function AICard() {
           )}
           {canWrite ? (
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={save.isPending || !model.trim()}>
+              <Button type="submit" disabled={pending || !model.trim()}>
                 {save.isPending ? (enabled ? "Checking the key…" : "Saving…") : "Save"}
               </Button>
               {data.key_set && (
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={removeKey.isPending}
+                  disabled={pending}
                   onClick={() => {
                     setSaved(false);
                     removeKey.mutate();

@@ -108,6 +108,11 @@ matches your tolerance (100 ms or more is typical); the demo uses 0 to show ever
 Serve the frontend and the API from one origin. The frontend calls `/api`, the session cookie is
 same-origin, and no CORS setup is needed.
 
+The API uses the forwarded client address for its sign-in rate limit. `FORWARDED_ALLOW_IPS` controls
+which proxies may supply that address. The supplied Compose files default to `*` because the API is
+published only on loopback and the proxy joins its private Docker network. Set the actual proxy IP
+or subnet instead if the API is reachable through any other route.
+
 ### With Docker (recommended)
 
 The frontend repository ships a Dockerfile and a `compose.yaml`: a Caddy image that contains the

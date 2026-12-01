@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { delay, HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { formatFact } from "@/features/findings/FindingCard";
@@ -317,6 +317,49 @@ describe("findings on the operation page", () => {
 
     await user.click(screen.getByRole("link", { name: "Show the latest plan" }));
     expect(await screen.findByText("Index Scan")).toBeInTheDocument();
+  });
+
+  it("refuses to show a cited plan that belongs to another operation", async () => {
+    seed();
+    backend.storedPlans.set(7, { ...capturedPlan(99), plan_id: 7 });
+    renderApp("/operations/11?plan=7");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This cited plan belongs to a different operation.",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Plan #7 is for operation 99, not operation 11.",
+    );
+    expect(screen.queryByRole("list", { name: "Plan nodes" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Seq Scan")).not.toBeInTheDocument();
+  });
+
+  it("keeps loaded findings visible when their refresh fails", async () => {
+    seed();
+    const { queryClient } = renderApp("/operations/11");
+    const section = await screen.findByRole("region", { name: "Findings" });
+    expect(
+      within(section).getByText("Sequential scan on public.orders in a hot query"),
+    ).toBeInTheDocument();
+
+    server.use(
+      http.get("/api/findings", () =>
+        HttpResponse.json({ detail: "Findings temporarily unavailable" }, { status: 400 }),
+      ),
+    );
+    await act(async () => {
+      await queryClient.refetchQueries({
+        queryKey: ["findings", { operation_id: 11 }],
+        exact: true,
+      });
+    });
+
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "Couldn't refresh findings: Findings temporarily unavailable. Previously loaded findings are still shown.",
+    );
+    expect(
+      within(section).getByText("Sequential scan on public.orders in a hot query"),
+    ).toBeInTheDocument();
   });
 
   it("shows no findings section when the operation has none", async () => {

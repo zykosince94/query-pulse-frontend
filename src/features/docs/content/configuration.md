@@ -85,13 +85,18 @@ like `author/model:tag`. Prefer a model whose provider supports structured outpu
 
 ## Logging and security
 
-| Variable                  | Default | Purpose                                                                   |
-| ------------------------- | ------- | ------------------------------------------------------------------------- |
-| `QP_LOG_FORMAT`           | `json`  | `json` (one object per line) or `text`                                    |
-| `QP_LOG_LEVEL`            | `INFO`  | `DEBUG`, `INFO`, `WARNING` or `ERROR`. PyMongo's loggers stay at WARNING. |
-| `QP_ALLOWED_ORIGINS`      | —       | Comma-separated extra origins allowed to make state-changing requests     |
-| `QP_LOGIN_MAX_FAILURES`   | `10`    | Failed sign-ins per client before sign-in is refused                      |
-| `QP_LOGIN_WINDOW_SECONDS` | `300`   | The window those failures are counted in                                  |
+| Variable                  | Default                             | Purpose                                                                   |
+| ------------------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| `QP_LOG_FORMAT`           | `json`                              | `json` (one object per line) or `text`                                    |
+| `QP_LOG_LEVEL`            | `INFO`                              | `DEBUG`, `INFO`, `WARNING` or `ERROR`. PyMongo's loggers stay at WARNING. |
+| `QP_ALLOWED_ORIGINS`      | —                                   | Comma-separated extra origins allowed to make state-changing requests     |
+| `FORWARDED_ALLOW_IPS`     | `*` in the supplied Compose network | Proxy addresses trusted to supply forwarded client IPs to the Docker API  |
+| `QP_LOGIN_MAX_FAILURES`   | `10`                                | Failed sign-ins per client before sign-in is refused                      |
+| `QP_LOGIN_WINDOW_SECONDS` | `300`                               | The window those failures are counted in                                  |
+
+The `FORWARDED_ALLOW_IPS` wildcard trusts the private proxy network because the supplied API port
+is loopback-only. Set the actual proxy IP or subnet if the API can be reached directly or through
+another network.
 
 ## Accounts
 

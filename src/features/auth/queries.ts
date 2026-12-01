@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { ApiError, api, type User, unwrap } from "@/api/client";
+import { ApiError, api, errorMessage, type User, unwrap } from "@/api/client";
 
 /**
  * The signed-in user, or `null` when there's no session. A 401 here is an answer
@@ -71,10 +71,16 @@ export function useLogout() {
   const router = useRouter();
   return useMutation({
     mutationFn: async () => {
-      await api.POST("/api/auth/logout");
+      const { response, error } = await api.POST("/api/auth/logout");
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          errorMessage(error, `Request failed (${response.status})`),
+        );
+      }
     },
-    onSettled: async () => {
-      // Drop every cached response from the old session, then show the sign-in screen.
+    onSuccess: async () => {
+      // A failed logout leaves the session and every cached response untouched.
       queryClient.clear();
       queryClient.setQueryData(currentUserQuery.queryKey, null);
       await router.navigate({ to: "/login" });

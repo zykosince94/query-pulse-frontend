@@ -75,15 +75,22 @@ export function AppShell() {
             <span className="hidden sm:inline">Signed in as </span>
             <span className="font-medium text-foreground">{user.username}</span>
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => logout.mutate()}
-            disabled={logout.isPending}
-          >
-            <LogOut aria-hidden />
-            Sign out
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {logout.error && (
+              <p role="alert" className="text-sm text-destructive">
+                Couldn't sign out: {logout.error.message}. Try again.
+              </p>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => logout.mutate()}
+              disabled={logout.isPending}
+            >
+              <LogOut aria-hidden />
+              Sign out
+            </Button>
+          </div>
         </header>
 
         <main className="flex-1 px-4 py-8 md:px-10">

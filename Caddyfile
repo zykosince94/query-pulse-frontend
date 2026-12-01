@@ -1,6 +1,7 @@
 # QP_SITE_ADDRESS  the public host name (Caddy then obtains a TLS certificate), or :80 for plain
 #                  HTTP on a trusted network or behind another TLS proxy. Default :80.
 # QP_API_UPSTREAM  where the Query Pulse API listens, as host:port. Default app:8000.
+# QP_API_READ_TIMEOUT  how long Caddy waits for an API response, as a Caddy duration. Default 90s.
 {$QP_SITE_ADDRESS::80} {
 	encode zstd gzip
 
@@ -11,7 +12,7 @@
 		reverse_proxy {$QP_API_UPSTREAM:app:8000} {
 			# Long enough for an AI answer (the API's own timeout is 60 s by default).
 			transport http {
-				read_timeout 90s
+				read_timeout {$QP_API_READ_TIMEOUT:90s}
 			}
 		}
 	}

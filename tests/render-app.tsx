@@ -10,5 +10,5 @@ export function renderApp(path = "/") {
   const { router, queryClient } = createAppRouter({ history });
   const user = userEvent.setup();
   const view = render(<App router={router} queryClient={queryClient} />);
-  return { ...view, user, router };
+  return { ...view, user, router, queryClient };
 }

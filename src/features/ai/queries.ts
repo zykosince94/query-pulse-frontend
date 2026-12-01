@@ -46,10 +46,10 @@ export function useSaveAISettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AISettingsUpdate) => unwrap(api.PUT("/api/ai/settings", { body })),
-    onSuccess: (settings) => {
-      queryClient.setQueryData(aiSettingsQuery.queryKey, settings);
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ai", "finding"] });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: aiSettingsQuery.queryKey }),
   });
 }
 
@@ -57,10 +57,10 @@ export function useDeleteAIKey() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/ai/settings/key")),
-    onSuccess: (settings) => {
-      queryClient.setQueryData(aiSettingsQuery.queryKey, settings);
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ai", "finding"] });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: aiSettingsQuery.queryKey }),
   });
 }
 

@@ -207,12 +207,19 @@ export function OperationPage() {
         </CardContent>
       </Card>
 
-      {findings.data && findings.data.findings.length > 0 && (
+      {(findings.error || (findings.data && findings.data.findings.length > 0)) && (
         <section aria-labelledby="operation-findings" className="flex flex-col gap-3">
           <h2 id="operation-findings" className="text-lg font-semibold">
             Findings
           </h2>
-          {findings.data.findings.map((finding) => (
+          {findings.error && (
+            <Alert variant="destructive">
+              {findings.data?.findings.length
+                ? `Couldn't refresh findings: ${findings.error.message}. Previously loaded findings are still shown.`
+                : `Couldn't load findings: ${findings.error.message}`}
+            </Alert>
+          )}
+          {findings.data?.findings.map((finding) => (
             <FindingCard key={finding.id} finding={finding} showTarget={false} />
           ))}
         </section>

@@ -256,6 +256,9 @@ export function PlanViewer({
   const latest = useQuery({ ...operationPlanQuery(operationId), enabled: !citedPlanId });
   const cited = useQuery({ ...planQuery(citedPlanId ?? 0), enabled: Boolean(citedPlanId) });
   const plan = citedPlanId ? cited : latest;
+  const citedMismatch = Boolean(
+    citedPlanId && cited.data && cited.data.operation_id !== operationId,
+  );
   return (
     <Card id="plan">
       <CardHeader>
@@ -263,7 +266,7 @@ export function PlanViewer({
         <CardDescription>{DESCRIPTION[engine]}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {citedPlanId && (
+        {citedPlanId && !citedMismatch && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted px-3 py-2 text-sm">
             <span>
               Showing plan #{citedPlanId}, the one a finding cites
@@ -285,6 +288,14 @@ export function PlanViewer({
           </p>
         ) : plan.error ? (
           <Alert variant="destructive">Couldn't load the plan: {plan.error.message}</Alert>
+        ) : citedMismatch ? (
+          <Alert variant="destructive">
+            <p className="font-medium">This cited plan belongs to a different operation.</p>
+            <p className="mt-1">
+              Plan #{citedPlanId} is for operation {cited.data?.operation_id}, not operation{" "}
+              {operationId}. It cannot be shown as this operation's plan.
+            </p>
+          </Alert>
         ) : (
           <PlanBody
             plan={plan.data}

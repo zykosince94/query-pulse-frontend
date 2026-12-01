@@ -1,6 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { delay, HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ADMIN_USER,
   BAD_KEY,
@@ -29,6 +29,10 @@ function aiOn() {
     key_hint: "…a1b2",
   };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** The panel's answers region: a finding that already has answers opens by itself, others by click. */
 async function openPanel(user: ReturnType<typeof renderApp>["user"]) {
@@ -87,6 +91,42 @@ describe("Settings", () => {
     await user.click(await screen.findByRole("button", { name: "Delete the key" }));
     expect(await screen.findByText("Off")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete the key" })).not.toBeInTheDocument();
+  });
+
+  it("shares pending state and refetches authoritative settings after a save", async () => {
+    seed();
+    aiOn();
+    let releaseSave: () => void = () => undefined;
+    const saveBlocked = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    let deleteRequests = 0;
+    server.use(
+      http.put("/api/ai/settings", async () => {
+        await saveBlocked;
+        return HttpResponse.json({ ...backend.ai, model: "mutation-response" });
+      }),
+      http.delete("/api/ai/settings/key", () => {
+        deleteRequests += 1;
+        return HttpResponse.json(backend.ai);
+      }),
+    );
+    const { user } = renderApp("/settings");
+    const saveButton = await screen.findByRole("button", { name: "Save" });
+    const deleteButton = screen.getByRole("button", { name: "Delete the key" });
+
+    await user.click(saveButton);
+    expect(saveButton).toBeDisabled();
+    expect(deleteButton).toBeDisabled();
+    await user.click(deleteButton);
+    expect(deleteRequests).toBe(0);
+
+    backend.ai = { ...backend.ai, model: "authoritative-model" };
+    releaseSave();
+    expect(await screen.findByText("Saved. AI is on.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("authoritative-model"));
+    expect(deleteButton).toBeEnabled();
+    expect(saveButton).toBeEnabled();
   });
 
   it("is read-only for the demo user", async () => {
@@ -220,6 +260,50 @@ describe("the AI panel on a finding", () => {
     expect(first).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("region", { name: "AI assistant answers" })).not.toBeInTheDocument();
     expect(backend.aiRequests).toBe(0);
+  });
+
+  it("refreshes AI state and an open evidence bundle, showing newer answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    seed();
+    aiOn();
+    backend.aiAnswers.set(1, { explain: makeAnswer(1), draft: null });
+    renderApp("/findings");
+    const panel = await screen.findByRole("region", { name: "AI assistant answers" });
+    fireEvent.click(screen.getByRole("button", { name: "View what is sent" }));
+    expect(await screen.findByRole("region", { name: "Evidence bundle" })).toBeInTheDocument();
+    const stateRequests = backend.aiStateRequests;
+    const bundleRequests = backend.aiBundleRequests;
+
+    backend.aiAnswers.set(1, {
+      explain: makeAnswer(1, {
+        summary: { text: "The refreshed explanation.", evidence: ["plan:0"], cited: true },
+      }),
+      draft: null,
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+
+    expect(backend.aiStateRequests).toBeGreaterThan(stateRequests);
+    expect(backend.aiBundleRequests).toBeGreaterThan(bundleRequests);
+    expect(within(panel).getByText("The refreshed explanation.")).toBeInTheDocument();
+  });
+
+  it("does not poll AI state for collapsed cards", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    seed();
+    aiOn();
+    renderApp("/findings");
+    const button = await screen.findByRole("button", { name: /AI assistant/ });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    const stateRequests = backend.aiStateRequests;
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(backend.aiStateRequests).toBe(stateRequests);
+    expect(backend.aiBundleRequests).toBe(0);
   });
 
   it("is a prominent panel with a clear call to action", async () => {

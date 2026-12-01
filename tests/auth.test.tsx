@@ -108,6 +108,29 @@ describe("app shell", () => {
     expect(backend.session).toBeNull();
   });
 
+  it("keeps the session on a logout failure and retries from the visible error", async () => {
+    backend.session = { username: "admin", role: "admin", read_only: false };
+    server.use(
+      http.post("/api/auth/logout", () =>
+        HttpResponse.json({ detail: "Session store unavailable" }, { status: 503 }),
+      ),
+    );
+    const { user } = renderApp("/");
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't sign out: Session store unavailable. Try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Workload" })).toBeInTheDocument();
+    expect(screen.getByText("admin")).toBeInTheDocument();
+    expect(backend.session).not.toBeNull();
+
+    server.resetHandlers();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(backend.session).toBeNull();
+  });
+
   it("navigates between sections and marks the current one", async () => {
     backend.session = { username: "admin", role: "admin", read_only: false };
     const { user } = renderApp("/");

@@ -56,6 +56,8 @@ export const backend = {
   >(),
   aiMode: "ok" as "ok" | "rejected" | "uncited" | "error",
   aiRequests: 0,
+  aiStateRequests: 0,
+  aiBundleRequests: 0,
   nextId: 1,
   reset() {
     this.session = null;
@@ -79,6 +81,8 @@ export const backend = {
     this.aiAnswers = new Map();
     this.aiMode = "ok";
     this.aiRequests = 0;
+    this.aiStateRequests = 0;
+    this.aiBundleRequests = 0;
     this.nextId = 1;
   },
 };
@@ -1013,6 +1017,7 @@ handlers.push(
   http.get("/api/findings/:id/ai/bundle", ({ params }) => {
     const denied = guard(false);
     if (denied) return denied;
+    backend.aiBundleRequests += 1;
     return HttpResponse.json<Schemas["EvidenceBundleOut"]>({
       finding_id: Number(params.id),
       evidence_hash: "abc",
@@ -1024,6 +1029,7 @@ handlers.push(
   http.get("/api/findings/:id/ai", ({ params }) => {
     const denied = guard(false);
     if (denied) return denied;
+    backend.aiStateRequests += 1;
     return HttpResponse.json<Schemas["FindingAI"]>({
       enabled: backend.ai.enabled,
       ...answersFor(Number(params.id)),
