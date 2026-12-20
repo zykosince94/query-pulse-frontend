@@ -1,72 +1,77 @@
 # Query Pulse Frontend
 
-**The UI for Query Pulse — database performance intelligence for PostgreSQL and MongoDB.**
+**The web app for Query Pulse: find your most expensive PostgreSQL and MongoDB queries, see why they
+are slow, and review a fix backed by evidence.**
 
+[![CI](https://github.com/zykosince94/query-pulse-frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zykosince94/query-pulse-frontend/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)](https://react.dev/)
-[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![Node 24](https://img.shields.io/badge/Node-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-A typed React dashboard over the Query Pulse API. It answers three questions in one place: **which
-operation is expensive**, **why it is slow** (the plan), and **what to change** (the evidence). The
-app also ships its own public guide at `/documentation`.
+![The workload page: source health, filters and a chart of calls against mean time](public/documentation/screenshots/workload-home.png)
 
-The API, collector and local demo stack live in
-[query-pulse-backend](https://github.com/zykosince94/query-pulse-backend).
+Query Pulse is an open-source, self-hosted performance tool for backend engineers, DBAs and platform
+teams. This repository is its React app. The API, the collector and the demo databases live in
+[query-pulse-backend](https://github.com/zykosince94/query-pulse-backend), whose README explains how
+the whole product works.
 
-[Why](#why-this-ui) · [Screenshots](#screenshots) · [Quick start](#quick-start) ·
-[Features](#features) · [Stack](#stack) · [API contract](#the-api-contract) ·
-[Testing](#testing-and-quality) · [Accessibility](#accessibility-and-responsive-design) ·
-[Documentation](#public-documentation) · [Configuration](#configuration) ·
-[Contributing](#contributing) · [License](#license)
+[Tour](#a-tour-of-the-app) · [Highlights](#engineering-highlights) · [Quick start](#quick-start) ·
+[Architecture](#architecture) · [Tech stack](#tech-stack) · [Testing](#testing) ·
+[Documentation](#documentation) · [Limitations](#scope-and-limitations) ·
+[Contributing](#contributing)
 
-## Why this UI?
+## A tour of the app
 
-- **Typed end to end.** The backend's committed `openapi.json` generates the client types.
-  Incompatible API changes become type errors, and CI fails if the committed types are stale.
-- **The URL is the state.** Explorer filters, the time range, finding tabs and the guide section
-  live in validated search params. A copied link reopens the same view.
-- **Honest states.** Screens show loading, empty, error and partial-capability states where they
-  apply. A missing extension, role or MongoDB profiler says what to fix instead of showing a
-  blank chart.
-- **Evidence on screen.** A finding links to the exact observation window and plan node it cites;
-  charts have a **Show data** table, so the numbers are always inspectable.
-- **Accessible by default.** Axe checks run on every main screen and the guide in light and dark.
-  Keyboard navigation, semantic landmarks, focus styles and non-colour status all work.
-- **Read-only demo.** The demo user can explore everything and change nothing; the backend enforces
-  the same rule with a `403`.
+**Workload** (above) ranks PostgreSQL statements and MongoDB query shapes together. The scatter chart
+separates queries that are slow from queries that are slow _and_ frequent, which are the ones to fix
+first.
 
-## Screenshots
+| Operation: what it costs over time                                                                        | Plan: the expensive step, flagged                                                                                |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ![An operation with its total time, calls and history](public/documentation/screenshots/operation-p1.png) | ![A PostgreSQL plan flagged for reading the whole table](public/documentation/screenshots/operation-plan-p1.png) |
 
-![The Query Pulse workload page](public/documentation/screenshots/workload-home.png)
+| Finding: the problem, the evidence and a fix                                               | AI assistant: an explanation that cites its evidence                                                          |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| ![A collection scan finding with its facts](public/documentation/screenshots/findings.png) | ![A sample AI answer with evidence ids under each claim](public/documentation/screenshots/ai-explanation.png) |
 
-_The workload page: source health, one ranking across PostgreSQL and MongoDB, and the calls-vs-mean chart._
+There is also guided **data source** setup that checks what can be monitored and how to fix gaps,
+light and dark modes with three colour themes, and a full product guide built into the app.
 
-| Operation and plan                                                                               | Findings                                                                          |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| ![Operation detail with a Seq Scan plan](public/documentation/screenshots/operation-plan-p1.png) | ![Findings with a collection scan](public/documentation/screenshots/findings.png) |
+The AI assistant is optional and off by default. The demo's answers are samples written in advance,
+and are labelled that way.
 
-| AI assistant                                                                     | Documentation                                                                        |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| ![AI assistant sample answer](public/documentation/screenshots/ai-assistant.png) | ![The public documentation page](public/documentation/screenshots/documentation.png) |
+## Engineering highlights
 
-The full guide, including the demo walkthrough and screenshots, is at `/documentation` in the
-running app.
+- **The API contract is enforced by the compiler.** TypeScript types are generated from the backend's
+  `openapi.json`, and every request goes through [one typed client](src/api/client.ts). An
+  incompatible API change becomes a type error, and CI fails if the generated types are out of date.
+- **The URL is the state.** Filters, time ranges, tabs and the plan step a finding cites live in
+  [validated search params](src/features/workload/search.ts). A copied link reopens the same view, and
+  an invalid value falls back to its default instead of breaking the page.
+- **Screens admit what they don't know.** Loading, empty, error and partly available states are
+  designed and tested. A [status pill](src/features/shell/SyncIndicator.tsx) shows how fresh the data
+  is and when updates are failing or the browser is offline.
+- **Charts are never the only source.** Detailed charts have a **Show data** table with the same
+  numbers. That helps people who can't use the chart, and it is how the tests check the values.
+- **Accessibility is tested.** Every main screen runs through axe in light and dark mode, and a
+  serious or critical violation fails CI.
+- **Query text is treated as untrusted.** It comes from monitored databases, so it is always rendered
+  as text and never as HTML, including inside chart tooltips.
 
 ## Quick start
 
-Requires **Node 24** (`.nvmrc`; `engines` allows >=22), npm and the backend stack. Start the backend
-first:
+You need **Node 24** (22 or later works) and the backend stack, which needs **Docker** with Compose v2.
+
+**1. Start the backend** with its demo databases:
 
 ```bash
 git clone https://github.com/zykosince94/query-pulse-backend.git
 cd query-pulse-backend
 docker compose up -d --build --wait
-# or, if make is available: make demo
 ```
 
-Then start the UI:
+**2. Start the app** in a second terminal, outside the backend folder:
 
 ```bash
 git clone https://github.com/zykosince94/query-pulse-frontend.git
@@ -75,210 +80,152 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173**. Sign in with `admin` / `admin-demo-password`, or choose **Try the
-demo** for a read-only session. The demo sources and the exact fields are in the in-app
-**Getting started** section (`/documentation?section=getting-started`); the short version is
-PostgreSQL host `demo-postgres`, port `5432`, database `shop`, user `querypulse_monitor` /
-`monitor`, and MongoDB host `mongo`, port `27017`, database `shop`, no credentials.
+**3. Sign in** at **http://localhost:5173** with `admin` / `admin-demo-password` (local demo only).
 
-Vite proxies `/api`, `/docs` and `/openapi.json` to the backend (`QP_BACKEND_URL`, default
-`http://localhost:8000`). The browser stays on one origin, so the session cookie works without CORS.
-The Swagger UI is also at `http://127.0.0.1:8000/docs`.
+**4. Add the demo databases** under **Data sources → Add source**. Test, then save:
 
-### Run it for real
+| Engine     | Host            | Port  | Database | Username             | Password  |
+| ---------- | --------------- | ----- | -------- | -------------------- | --------- |
+| PostgreSQL | `demo-postgres` | 5432  | `shop`   | `querypulse_monitor` | `monitor` |
+| MongoDB    | `mongo`         | 27017 | `shop`   | (none)               | (none)    |
 
-The Dockerfile builds the UI into a Caddy image that serves it and proxies the API, with a
-certificate issued automatically for a real host name. Start the backend's `compose.prod.yaml`
-first (it creates the `query-pulse` network), then:
+Data appears within about a minute, and findings after about three. The
+[demo walkthrough](src/features/docs/content/demo-walkthrough.md) explains each one.
+
+### Deploy it
+
+The Docker image serves the app with Caddy, proxies the API on the same origin and obtains an HTTPS
+certificate for your host name. Start the backend's `compose.prod.yaml` first, then:
 
 ```bash
 QP_SITE_ADDRESS=qp.example.com docker compose up -d --build
 ```
 
-Leave `QP_SITE_ADDRESS` unset for plain HTTP on port 80. The in-app **Deployment** guide covers
-the whole setup.
-
-## Features
-
-- **Workload explorer.** Source health, one ranking across PostgreSQL and MongoDB, total/mean/calls
-  sorting, source and text filters, and a calls-vs-mean scatter that separates frequent from slow
-  operations. **Lock range** and **Copy link** make a view shareable.
-- **Operation detail and plans.** Metrics and per-minute or per-hour history, then a PostgreSQL
-  generic plan tree or a MongoDB winning-plan stage view. Seq Scans and collection scans are
-  flagged; the exact plan behind a finding is one click away.
-- **Findings.** Open, dismissed and resolved tabs with counts, source and rule filters, confidence,
-  evidence kind, the facts behind the finding, a suggested SQL or `mongosh` fix to review, and a
-  lifecycle where dismissals stick and resolved findings reopen only on newer evidence.
-- **AI assistant.** Optional and off by default. Explain a finding or draft a fix from a redacted
-  evidence bundle; every claim shows the evidence ids it cites, uncited claims are flagged, rejected
-  answers are errors, and drafts are text to copy, never run. The demo's sample answers are labelled
-  as written in advance.
-- **Data sources.** A list, a test-before-save add/edit form, a capability checklist with the exact
-  fix for every missing feature, and collection and MongoDB server panels.
-- **Settings and appearance.** AI provider, model and masked key; read-only collection and
-  retention values; light/dark mode and three colour themes (Pulse, Lagoon, Dusk), applied before
-  first paint.
-- **Public documentation.** Search, deep-linkable sections, an in-page table of contents, copyable
-  code blocks, screenshots and a theme-aware layout. It is public, static and makes no protected API
-  calls.
-- **Honest background refresh.** A pill shows when data is refreshing, how fresh it is, and when
-  updates fail or the browser is offline. Click it to refresh now.
+The [deployment guide](src/features/docs/content/deployment.md) covers the full setup.
 
 ## Architecture
 
-```
-Browser ──React SPA──▶ /api ──▶ FastAPI API ──▶ PostgreSQL + monitored databases
-                              (backend repo)
-```
-
-The frontend is a static single-page app. It has no backend code, no server-side rendering and no
-database access. In development Vite proxies `/api`; in production the included Docker image (Caddy) serves
-the build and proxies `/api` on the same origin, so the session cookie stays first-party. The typed
-client is generated from the backend's committed schema; the two repos communicate only through
-that contract.
-
-## Stack
-
-| Layer                 | Technology                                                       | Why it is here                                                                        |
-| --------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Runtime and build     | Node 24 (`.nvmrc`; engines >=22), Vite 7                         | Fast dev server and static build; the app is a same-origin SPA, not SSR.              |
-| Language and UI       | TypeScript 5.9 (strict), React 19                                | Typed UI and API contract; a large component ecosystem.                               |
-| Routing and URL state | TanStack Router 1.x                                              | Typed routes and validated search params: the URL is the state.                       |
-| Server state          | TanStack Query 5                                                 | Caching, polling, `enabled` queries and prefix invalidation.                          |
-| Styling               | Tailwind CSS 4, Radix/shadcn-style primitives, CVA, lucide-react | Tokenised design system with accessible primitives and owned components.              |
-| Charts                | ECharts 5, lazy-loaded                                           | Log axes, scatter and tooltips; one measure per chart with a table view.              |
-| API client            | openapi-typescript, openapi-fetch                                | Types generated from the backend's `openapi.json`; no hand-written request layer.     |
-| Documentation         | react-markdown, remark-gfm, rehype-slug                          | Markdown guide with tables, heading anchors and lazy images.                          |
-| Tests                 | Vitest 3 + RTL + MSW; Playwright + axe                           | Component states against a typed fake backend; real-stack journeys and accessibility. |
-| Quality               | Biome 2                                                          | One fast formatter and linter for TS/TSX/CSS/Markdown.                                |
-
-## The API contract
-
-The backend's committed `openapi.json` is the only contract between the repos.
-
-- `npm run gen:api` turns it into TypeScript types in `src/api/schema.d.ts`. By default it reads
-  the sibling checkout `../query-pulse-backend/openapi.json`; set `QP_OPENAPI_SOURCE` to another
-  path or a URL. CI checks the committed types against the backend's `main` spec.
-- Every request goes through the typed `openapi-fetch` client in `src/api/client.ts` and `unwrap()`.
-  A backend change the frontend has not absorbed fails the type check, and CI fails if the
-  generated types are stale.
-- Never edit `src/api/schema.d.ts` by hand. After a backend API change, run `npm run gen:api`, fix
-  any type errors, and commit both.
-
-## Testing and quality
-
-```bash
-npm ci
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run gen:api:check
+```mermaid
+flowchart LR
+    B["Browser<br/>React single-page app"] -->|same origin| P["Vite (development)<br/>Caddy (production)"]
+    P -->|"/api"| API["FastAPI backend"]
+    P -->|"everything else"| S["Static files"]
+    SPEC["Backend openapi.json"] -.->|npm run gen:api| T["Generated types"] -.-> B
 ```
 
-| Task                     | Command                                                            | Needs             |
-| ------------------------ | ------------------------------------------------------------------ | ----------------- |
-| Dev server               | `npm run dev`                                                      | The backend API   |
-| Lint and format          | `npm run lint` · fix: `npm run fmt`                                | Node only         |
-| Type check               | `npm run typecheck`                                                | Node only         |
-| Unit and component tests | `npm test` · watch: `npm run test:watch`                           | Node only         |
-| End-to-end tests         | `npx playwright install chromium` once, then `npx playwright test` | The backend stack |
-| Production build         | `npm run build`                                                    | Node only         |
-| API types                | `npm run gen:api` · check: `npm run gen:api:check`                 | The backend spec  |
+The app is static files; all data comes from the backend API. Serving both from one origin keeps the
+session in an HttpOnly cookie, with no tokens in browser storage and no CORS setup.
 
-Vitest runs component tests against `tests/fake-backend.ts`, a typed MSW backend built from the
-schema types; unhandled requests fail the suite. ECharts is mocked in jsdom, so charts are verified
-through their **Show data** tables. Playwright runs against the real backend stack: journeys that
-need collected data register the demo source and wait for the collector, and axe checks cover the
-main screens and the public guide in light and dark.
+Each kind of state has one home:
 
-## Accessibility and responsive design
+| State                         | Where it lives                   |
+| ----------------------------- | -------------------------------- |
+| Server data                   | TanStack Query                   |
+| Filters, time ranges and tabs | The URL, through TanStack Router |
+| Short-lived UI state          | React component state            |
 
-- Axe checks of every main screen and `/documentation` in light and dark; no serious or critical
-  violations.
-- Focus is visible, the navigation is keyboard reachable, and status is never conveyed by colour
-  alone.
-- Charts have a **Show data** table; the plan viewers expose the same text and structure without
-  relying on a canvas.
-- The guide is checked at **1280px** and **375px** with no horizontal page scroll; the app shell
-  uses the same responsive layout.
-- Light, dark and three colour themes share one token set in `src/styles/tokens.css`.
+## Tech stack
 
-## Public documentation
+| Area            | Technology                                    | Why                                                          |
+| --------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| UI              | React 19, TypeScript (strict)                 | A typed UI from API response to component                    |
+| Routing         | TanStack Router                               | Typed routes and validated search params                     |
+| Server data     | TanStack Query                                | Caching, background refresh and invalidation                 |
+| API client      | openapi-typescript, openapi-fetch             | Generated types and no hand-written request layer            |
+| Styling         | Tailwind CSS 4, shadcn-style components       | Components owned by the project, themed by one set of tokens |
+| Charts          | ECharts, loaded on demand                     | Log-scale scatter charts without slowing the first load      |
+| Tests           | Vitest, Testing Library, MSW, Playwright, axe | Fast component tests and journeys against the real backend   |
+| Build and serve | Vite 7, Biome, Docker, Caddy                  | Quick builds, one linter and formatter, automatic HTTPS      |
 
-The guide at **`/documentation`** is public and makes no protected API calls. Its content lives in
-`src/features/docs/content/` as Markdown and covers getting started, the user guide, concepts, an
-API summary, configuration, self-hosting, security, troubleshooting, architecture and the demo
-walkthrough. Sections are searchable and deep-linkable (`?section=api`), images are lazy-loaded, and
-code blocks have a Copy button. The backend's **Swagger UI** remains at `/docs`; the frontend guide
-never uses that path. Set `QP_API_DOCS_URL` if the API docs live on another origin.
+## Testing
 
-## Configuration
+- **Component tests** run against a fake API typed from the same schema as the app. A request the fake
+  doesn't expect fails the suite.
+- **End-to-end tests** run in a browser against the real backend, its collector and live demo
+  databases, not mocks.
+- **CI** runs both on every push, along with linting, type checks, a production build and the API
+  contract check.
 
-| Variable                                    | Default                               | Purpose                                                                                                 |
-| ------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `QP_BACKEND_URL`                            | `http://localhost:8000`               | Where the dev server proxies `/api`, `/docs` and `/openapi.json`                                        |
-| `QP_OPENAPI_SOURCE`                         | `../query-pulse-backend/openapi.json` | Spec used by `npm run gen:api` (a path or URL)                                                          |
-| `QP_API_DOCS_URL`                           | `/docs`                               | The Swagger UI link used by the documentation page; set an absolute URL if the API is on another origin |
-| `QP_SITE_ADDRESS` / `QP_API_UPSTREAM`       | `:80` / `app:8000`                    | Container image only: the host name Caddy serves, and where it proxies the API                          |
-| `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` | `admin` / `admin-demo-password`       | Credentials for the Playwright tests                                                                    |
+| Task                  | Command                                                    | Needs             |
+| --------------------- | ---------------------------------------------------------- | ----------------- |
+| Lint and format check | `npm run lint` (fix with `npm run fmt`)                    | Node only         |
+| Type check            | `npm run typecheck`                                        | Node only         |
+| Component tests       | `npm test`                                                 | Node only         |
+| Production build      | `npm run build`                                            | Node only         |
+| API types             | `npm run gen:api` (check with `npm run gen:api:check`)     | The backend spec  |
+| End-to-end tests      | `npx playwright install chromium` once, then `npm run e2e` | The backend stack |
+
+## Documentation
+
+The product guide is part of the app, at `/documentation`, and needs no sign-in. You can also read it
+here: [overview](src/features/docs/content/overview.md) ·
+[user guide](src/features/docs/content/user-guide.md) ·
+[concepts](src/features/docs/content/concepts.md) ·
+[configuration](src/features/docs/content/configuration.md) ·
+[security](src/features/docs/content/security.md) ·
+[troubleshooting](src/features/docs/content/troubleshooting.md) ·
+[FAQ](src/features/docs/content/faq.md)
 
 ## Scope and limitations
 
-- The UI needs the backend API; the local demo is the Docker stack in the backend repo, and there
-  is no hosted demo.
-- One admin and an optional read-only demo user; no multi-tenant workspaces or SSO.
-- The public guide is client-rendered, not server-rendered; that is a deliberate trade-off for a
-  static SPA and a single-origin deployment.
-- Query Pulse is a focused performance workbench, not a general APM, alerting or log-analysis
-  product.
-- Charts need collected data; the empty and partial states explain what is missing rather than
-  inventing a result.
-
-## Project layout
-
-```
-src/
-  api/              generated schema.d.ts + the typed client and error helpers
-  routes/           route tree, guards, query client and router setup
-  features/
-    auth/           sign-in page, session queries and mutations
-    shell/          app shell: navigation, user, sign out
-    sources/        data sources: list, add/edit form, detail, checklist, collection and server panels
-    workload/       health strip, explorer, operation page, plan viewers (PostgreSQL, MongoDB)
-    findings/       findings page, finding card, queries
-    ai/             the AI panel on a finding, AI queries
-    settings/       the Settings page
-    docs/           the public documentation page and its Markdown sections
-  components/charts/  ECharts wrapper (lazy-loaded) and the one-series TrendChart
-  components/ui/    shadcn/ui-style building blocks (button, input, card, ...)
-  styles/           tokens.css (shared design tokens) and Tailwind setup
-tests/              Vitest tests; fake-backend.ts mocks the API with types from the spec
-e2e/                Playwright tests against the real backend
-scripts/gen-api.mjs API type generation
-Dockerfile, Caddyfile, compose.yaml   the production image: static UI + same-origin API proxy
-```
-
-## Security
-
-To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
+- The app needs the backend API; it does nothing on its own.
+- There is one admin and an optional read-only demo user; no SSO or workspaces.
+- It is a focused query performance tool, with no alerting, log analysis or general application
+  monitoring.
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a PR:
+Query Pulse is open source, and issues and pull requests are welcome. Before opening a pull request:
 
 1. Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run gen:api:check`.
-2. Keep server data in TanStack Query, local UI state in `useState`, and URL state in validated
-   search params.
-3. Use the design tokens in `src/styles/tokens.css`; never hard-code colours or radii.
-4. Check that write actions respect `useCanWrite()`; the backend enforces the same rule.
-5. For an API change, update the backend and export `openapi.json` first, then run `npm run gen:api`
-   here and commit the generated types.
-6. Keep the guide under `src/features/docs/content/` free of secrets and protected API calls.
+2. Use the design tokens in `src/styles/tokens.css` instead of hard-coded colours.
+3. Hide write actions with `useCanWrite()`; the backend enforces the same rule.
+4. For an API change, update the backend's `openapi.json` first, then run `npm run gen:api` and commit
+   the result. Never edit `src/api/schema.d.ts` by hand.
+
+<details>
+<summary><strong>Configuration</strong></summary>
+
+| Variable                                    | Default                               | Purpose                                        |
+| ------------------------------------------- | ------------------------------------- | ---------------------------------------------- |
+| `QP_BACKEND_URL`                            | `http://localhost:8000`               | Where the dev server proxies the API           |
+| `QP_OPENAPI_SOURCE`                         | `../query-pulse-backend/openapi.json` | The spec for `npm run gen:api` (a path or URL) |
+| `QP_API_DOCS_URL`                           | `/docs`                               | The Swagger UI link in the product guide       |
+| `QP_SITE_ADDRESS`                           | `:80`                                 | Docker image only: the host name Caddy serves  |
+| `QP_API_UPSTREAM`                           | `app:8000`                            | Docker image only: where Caddy proxies the API |
+| `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` | `admin` / `admin-demo-password`       | The account the end-to-end tests use           |
+
+</details>
+
+<details>
+<summary><strong>Project layout</strong></summary>
+
+```
+src/
+  api/                generated types and the typed client
+  routes/             route tree, guards and router setup
+  features/
+    workload/         explorer, operation page, plan viewers
+    findings/         findings page and finding card
+    sources/          data source list, form, detail and checklist
+    ai/               the AI assistant panel
+    docs/             the product guide and its Markdown
+    auth/ settings/ shell/ theme/
+  components/         charts and shared UI building blocks
+  styles/             design tokens and Tailwind setup
+tests/                component tests and the typed fake API
+e2e/                  Playwright journeys
+scripts/gen-api.mjs   API type generation
+```
+
+</details>
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Rishabh Pandey.
+Query Pulse is open source under the [Apache License 2.0](LICENSE): you can use, modify and
+redistribute it, including commercially. If you redistribute it, keep the [NOTICE](NOTICE) file.
 
-If you redistribute this project or a derivative of it, keep the [NOTICE](NOTICE) file with it, as
-section 4(d) of the license requires.
+To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
+
+Created by **Rishabh Pandey** · [GitHub](https://github.com/zykosince94) ·
+[Website](https://zykosince94.github.io)
