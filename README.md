@@ -9,6 +9,11 @@ are slow, and review a fix backed by evidence.**
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
+## [Try the online demo](https://zykosince94.github.io/demos/query-pulse/)
+
+The real dashboard with sample PostgreSQL and MongoDB data, in your browser.
+There is nothing to install: the sign-in is already filled in, and the demo is read-only.
+
 ![The workload page: source health, filters and a chart of calls against mean time](public/documentation/screenshots/workload-home.png)
 
 Query Pulse is an open-source, self-hosted performance tool for backend engineers, DBAs and platform

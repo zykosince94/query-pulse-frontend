@@ -103,8 +103,9 @@ the API and start the collector. See **Getting started** and **Configuration**.
 
 ## Is there a public hosted demo?
 
-This release is self-hosted. There is no public multi-tenant instance. The local demo stack is
-the quickest way to evaluate it; **Self-hosting** covers a deployment for your own team.
+Yes: a read-only [online demo](https://zykosince94.github.io/demos/query-pulse/) with sample data.
+There is no public instance to connect your own databases to. The local demo stack runs the whole
+product on your machine; **Self-hosting** covers a deployment for your own team.
 
 ## Is it a replacement for `pg_stat_statements`, pgBadger or MongoDB Compass?
 
